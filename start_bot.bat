@@ -8,5 +8,5 @@ echo Controllo moduli mancanti (se necessario)...
 py -m pip install -r requirements.txt -q
 echo.
 echo Avvio di bot.py...
-py bot.py
+py main.py
 pause
