@@ -1,45 +1,83 @@
 import telebot
+from telebot import types
 import MetaTrader5 as mt5
 import os
 from dotenv import load_dotenv
+from datetime import datetime # <-- NUOVA IMPORTAZIONE PER L'ORARIO
 
+# Carica le variabili
 load_dotenv()
-
 TOKEN = os.getenv('TELEGRAM_TOKEN')
 
-# Inizializzo il bot
 bot = telebot.TeleBot(TOKEN)
 
-# Comando /start (messaggio di benvenuto)
-@bot.message_handler(commands=['start'])
-def benvenuto(message):
-    bot.reply_to(message, "Ciao! Sono il bot di monitoraggio del team. 📈\nScrivi /saldo per vedere la situazione del conto in tempo reale.")
+def crea_tastiera():
+    markup = types.InlineKeyboardMarkup()
+    btn_saldo = types.InlineKeyboardButton("📊 Aggiorna Saldo", callback_data="cmd_saldo")
+    btn_posizioni = types.InlineKeyboardButton("📈 Posizioni Aperte", callback_data="cmd_posizioni")
+    markup.add(btn_saldo)
+    markup.add(btn_posizioni)
+    return markup
 
-# Comando /saldo (interroga MT5)
-@bot.message_handler(commands=['saldo'])
-def invia_saldo(message):
-    # 1. Mi assicuro che MT5 sia connesso
-    if not mt5.initialize():
-        bot.reply_to(message, "⚠️ Errore: Impossibile comunicare con MetaTrader 5 sul server.")
-        return
-    
-    # 2. Estraggo i dati del conto
-    conto = mt5.account_info()
-    
-    if conto is not None:
-        # 3. Formatto il messaggio con un po' di emoji per renderlo carino
-        testo = (
-            "📊 SITUAZIONE CONTO 📊\n\n"
-            f"👤 Conto: {conto.name}\n"
-            f"🏦 Server: {conto.server}\n"
-            f"💰 Saldo: {conto.balance} {conto.currency}\n"
-            f"📈 Equity: {conto.equity} {conto.currency}\n"
-            f"🆓 Margine Libero: {conto.margin_free}"
-        )
-        bot.reply_to(message, testo)
-    else:
-        bot.reply_to(message, "⚠️ MT5 è aperto ma non riesco a leggere i dati. Controlla il login.")
+@bot.message_handler(commands=['start', 'menu'])
+def messaggio_benvenuto(message):
+    testo = "👋 Ciao! Sono il Bot del Team Vantage.\nScegli un'opzione qui sotto:"
+    bot.reply_to(message, testo, reply_markup=crea_tastiera())
 
-print("Bot avviato e in ascolto... (Premi CTRL+C per spegnerlo)")
-# Questa funzione tiene il bot acceso all'infinito per leggere i messaggi
+@bot.callback_query_handler(func=lambda call: True)
+def gestione_bottoni(call):
+    bot.answer_callback_query(call.id)
+    
+    if call.data == "cmd_saldo":
+        if not mt5.initialize():
+            bot.send_message(call.message.chat.id, "⚠️ Errore: MT5 non connesso.")
+            return
+            
+        conto = mt5.account_info()
+        if conto is not None:
+            # Calcoliamo l'ora esatta in questo momento
+            ora_attuale = datetime.now().strftime("%H:%M:%S")
+            
+            testo = (
+                "📊 *SITUAZIONE CONTO* 📊\n\n"
+                f"👤 Conto: {conto.name}\n"
+                f"💰 Saldo: {conto.balance} {conto.currency}\n"
+                f"📈 Equity: {conto.equity} {conto.currency}\n"
+                f"🆓 Margine Libero: {conto.margin_free}\n\n"
+                f"🔄 _Ultimo aggiornamento: {ora_attuale}_" # <-- Il testo cambia sempre!
+            )
+            
+            # TRY/EXCEPT: Proviamo ad aggiornare il messaggio
+            try:
+                bot.edit_message_text(
+                    chat_id=call.message.chat.id,
+                    message_id=call.message.message_id,
+                    text=testo,
+                    reply_markup=crea_tastiera(),
+                    parse_mode="Markdown"
+                )
+            except telebot.apihelper.ApiTelegramException as e:
+                # Se Telegram si lamenta che il messaggio è identico, lo ignoriamo in silenzio
+                if "message is not modified" in str(e):
+                    pass
+                else:
+                    print(f"Errore Telegram inaspettato: {e}")
+        else:
+            bot.send_message(call.message.chat.id, "⚠️ Impossibile leggere i dati da MT5.")
+            
+    elif call.data == "cmd_posizioni":
+        ora_attuale = datetime.now().strftime("%H:%M:%S")
+        testo = f"🚧 *Lavori in corso!* 🚧\nLa funzione trade arriverà a breve!\n\n🔄 _Ultimo click: {ora_attuale}_"
+        try:
+            bot.edit_message_text(
+                chat_id=call.message.chat.id,
+                message_id=call.message.message_id,
+                text=testo,
+                reply_markup=crea_tastiera(),
+                parse_mode="Markdown"
+            )
+        except Exception:
+            pass
+
+print("Bot avviato! (Premi CTRL+C per spegnerlo)")
 bot.infinity_polling()
