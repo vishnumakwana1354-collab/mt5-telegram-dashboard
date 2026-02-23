@@ -53,6 +53,9 @@ def get_open_positions():
             "sl": pos.sl,
             "tp": pos.tp,
             "profit": pos.profit,
+            "swap": pos.swap,
+            "commission": pos.commission,
+            "net_profit": round(pos.profit + pos.swap + pos.commission, 2),
             "time": pos.time # Timestamp of when the trade was opened
         })
         
@@ -89,6 +92,7 @@ def get_trade_history(days=30):
             "profit": deal.profit,
             "commission": deal.commission,
             "swap": deal.swap,
+            "net_profit": round(deal.profit + deal.swap + deal.commission, 2),
             "time": deal.time
         })
 
