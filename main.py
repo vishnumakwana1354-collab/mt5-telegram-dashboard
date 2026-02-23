@@ -1,83 +1,98 @@
 import telebot
 from telebot import types
-import MetaTrader5 as mt5
 import os
 from dotenv import load_dotenv
-from datetime import datetime # <-- NUOVA IMPORTAZIONE PER L'ORARIO
+from datetime import datetime
 
-# Carica le variabili
+# Import our custom MT5 engine
+import mt5_engine
+
+# Load environment variables
 load_dotenv()
 TOKEN = os.getenv('TELEGRAM_TOKEN')
 
+# Initialize the bot
 bot = telebot.TeleBot(TOKEN)
 
-def crea_tastiera():
+def create_keyboard():
+    """Create the inline keyboard with action buttons."""
     markup = types.InlineKeyboardMarkup()
-    btn_saldo = types.InlineKeyboardButton("📊 Aggiorna Saldo", callback_data="cmd_saldo")
-    btn_posizioni = types.InlineKeyboardButton("📈 Posizioni Aperte", callback_data="cmd_posizioni")
-    markup.add(btn_saldo)
-    markup.add(btn_posizioni)
+    btn_balance = types.InlineKeyboardButton("📊 Balance", callback_data="cmd_balance")
+    btn_positions = types.InlineKeyboardButton("📈 Open Positions", callback_data="cmd_positions")
+    
+    markup.add(btn_balance)
+    markup.add(btn_positions)
     return markup
 
 @bot.message_handler(commands=['start', 'menu'])
-def messaggio_benvenuto(message):
-    testo = "👋 Ciao! Sono il Bot del Team Vantage.\nScegli un'opzione qui sotto:"
-    bot.reply_to(message, testo, reply_markup=crea_tastiera())
+def welcome_message(message):
+    """Handle the /start command and show the main menu."""
+    text = "👋 Hello! I'm the Vantage Team Bot.\nChoose an option below:"
+    bot.reply_to(message, text, reply_markup=create_keyboard())
 
 @bot.callback_query_handler(func=lambda call: True)
-def gestione_bottoni(call):
+def handle_buttons(call):
+    """Handle clicks on the inline keyboard."""
+    # Acknowledge the callback to remove the loading animation on the button
     bot.answer_callback_query(call.id)
     
-    if call.data == "cmd_saldo":
-        if not mt5.initialize():
-            bot.send_message(call.message.chat.id, "⚠️ Errore: MT5 non connesso.")
-            return
-            
-        conto = mt5.account_info()
-        if conto is not None:
-            # Calcoliamo l'ora esatta in questo momento
-            ora_attuale = datetime.now().strftime("%H:%M:%S")
-            
-            testo = (
-                "📊 *SITUAZIONE CONTO* 📊\n\n"
-                f"👤 Conto: {conto.name}\n"
-                f"💰 Saldo: {conto.balance} {conto.currency}\n"
-                f"📈 Equity: {conto.equity} {conto.currency}\n"
-                f"🆓 Margine Libero: {conto.margin_free}\n\n"
-                f"🔄 _Ultimo aggiornamento: {ora_attuale}_" # <-- Il testo cambia sempre!
+    current_time = datetime.now().strftime("%H:%M:%S")
+    
+    # --- BALANCE BUTTON ---
+    if call.data == "cmd_balance":
+        account = mt5_engine.get_account_info()
+        
+        if account:
+            text = (
+                "📊 *ACCOUNT STATUS* 📊\n\n"
+                f"👤 Account: {account['name']}\n"
+                f"💰 Balance: {account['balance']} {account['currency']}\n"
+                f"📈 Equity: {account['equity']} {account['currency']}\n"
+                f"🆓 Free Margin: {account['margin_free']}\n\n"
+                f"🔄 _Last updated: {current_time}_"
             )
-            
-            # TRY/EXCEPT: Proviamo ad aggiornare il messaggio
-            try:
-                bot.edit_message_text(
-                    chat_id=call.message.chat.id,
-                    message_id=call.message.message_id,
-                    text=testo,
-                    reply_markup=crea_tastiera(),
-                    parse_mode="Markdown"
-                )
-            except telebot.apihelper.ApiTelegramException as e:
-                # Se Telegram si lamenta che il messaggio è identico, lo ignoriamo in silenzio
-                if "message is not modified" in str(e):
-                    pass
-                else:
-                    print(f"Errore Telegram inaspettato: {e}")
         else:
-            bot.send_message(call.message.chat.id, "⚠️ Impossibile leggere i dati da MT5.")
+            text = f"⚠️ *Error:* Cannot retrieve data from MT5.\n\n🔄 _Last updated: {current_time}_"
             
-    elif call.data == "cmd_posizioni":
-        ora_attuale = datetime.now().strftime("%H:%M:%S")
-        testo = f"🚧 *Lavori in corso!* 🚧\nLa funzione trade arriverà a breve!\n\n🔄 _Ultimo click: {ora_attuale}_"
-        try:
-            bot.edit_message_text(
-                chat_id=call.message.chat.id,
-                message_id=call.message.message_id,
-                text=testo,
-                reply_markup=crea_tastiera(),
-                parse_mode="Markdown"
-            )
-        except Exception:
-            pass
+        update_message(call, text)
+            
+    # --- OPEN POSITIONS BUTTON ---
+    elif call.data == "cmd_positions":
+        trades = mt5_engine.get_open_positions()
+        
+        if not trades:
+            text = f"💤 *No open positions at the moment.*\n\n🔄 _Last updated: {current_time}_"
+        else:
+            text = f"📈 *OPEN POSITIONS* ({len(trades)})\n\n"
+            for t in trades:
+                # Determine emoji based on profit
+                profit_emoji = "🟢" if t['profit'] > 0 else "🔴"
+                
+                text += (
+                    f"*{t['symbol']}* | {t['type']} | Vol: {t['volume']}\n"
+                    f"Price: {t['price_open']} ➡️ {t['price_current']}\n"
+                    f"Profit: {profit_emoji} *{t['profit']}*\n"
+                    "----------\n"
+                )
+            text += f"\n🔄 _Last updated: {current_time}_"
+            
+        update_message(call, text)
 
-print("Bot avviato! (Premi CTRL+C per spegnerlo)")
-bot.infinity_polling()
+def update_message(call, text):
+    """Helper function to update the message text safely."""
+    try:
+        bot.edit_message_text(
+            chat_id=call.message.chat.id,
+            message_id=call.message.message_id,
+            text=text,
+            reply_markup=create_keyboard(),
+            parse_mode="Markdown"
+        )
+    except telebot.apihelper.ApiTelegramException as e:
+        # Ignore the "message is not modified" error
+        if "message is not modified" not in str(e):
+            print(f"Unexpected Telegram Error: {e}")
+
+if __name__ == "__main__":
+    print("Bot is running! (Press CTRL+C to stop)")
+    bot.infinity_polling()
