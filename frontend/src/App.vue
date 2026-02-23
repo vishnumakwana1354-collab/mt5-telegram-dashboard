@@ -4,8 +4,8 @@
     <header class="topbar">
       <div class="topbar-left">
         <div class="logo">
-          <span class="logo-icon">📊</span>
-          <span class="logo-text">MT5</span>
+          <img class="logo-icon" src="/src/assets/logo.jpg" alt="Logo" />
+          <span class="logo-text">QuantumFX</span>
           <span class="logo-sub">Dashboard</span>
         </div>
       </div>
@@ -202,7 +202,10 @@ html, body {
 }
 
 .logo-icon {
-  font-size: 20px;
+  height: 28px;
+  width: 28px;
+  border-radius: 6px;
+  object-fit: contain;
 }
 
 .logo-text {
