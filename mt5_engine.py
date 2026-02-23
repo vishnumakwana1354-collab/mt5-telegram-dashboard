@@ -43,6 +43,10 @@ def get_open_positions():
         # Convert order type (0 = BUY, 1 = SELL)
         order_type = "BUY" if pos.type == mt5.POSITION_TYPE_BUY else "SELL"
         
+        # Note: positions have 'swap' but may not have 'commission' (commission is on deals)
+        swap = getattr(pos, 'swap', 0) or 0
+        commission = getattr(pos, 'commission', 0) or 0
+        
         trades.append({
             "ticket": pos.ticket,
             "symbol": pos.symbol,
@@ -53,9 +57,9 @@ def get_open_positions():
             "sl": pos.sl,
             "tp": pos.tp,
             "profit": pos.profit,
-            "swap": pos.swap,
-            "commission": pos.commission,
-            "net_profit": round(pos.profit + pos.swap + pos.commission, 2),
+            "swap": swap,
+            "commission": commission,
+            "net_profit": round(pos.profit + swap + commission, 2),
             "time": pos.time # Timestamp of when the trade was opened
         })
         
