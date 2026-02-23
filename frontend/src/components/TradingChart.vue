@@ -92,14 +92,20 @@ export default {
       timeframes: ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1'],
       lastCandle: null,
       tradeMarkers: [],
-      resizeObserver: null
+      resizeObserver: null,
+      refreshInterval: null
     }
   },
   mounted() {
     this.initChart()
     this.loadCandles()
+    // Auto-refresh candles every 10 seconds
+    this.refreshInterval = setInterval(() => this.loadCandles(), 10000)
   },
   beforeUnmount() {
+    if (this.refreshInterval) {
+      clearInterval(this.refreshInterval)
+    }
     if (this.resizeObserver) {
       this.resizeObserver.disconnect()
     }
@@ -208,12 +214,19 @@ export default {
       this.addMockTradeMarkers()
     },
 
+    symbolMatches(tradeSymbol, chartSymbol) {
+      // Flexible match: handles MT5 suffixes like EURUSDm, EURUSD.i, etc.
+      const cleanTrade = tradeSymbol.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+      const cleanChart = chartSymbol.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+      return cleanTrade.includes(cleanChart) || cleanChart.includes(cleanTrade)
+    },
+
     async loadTradeMarkers() {
       try {
         const res = await axios.get('/api/positions', { timeout: 3000 })
         if (res.data.success && res.data.data.length > 0) {
           const markers = res.data.data
-            .filter(t => t.symbol === this.selectedSymbol)
+            .filter(t => this.symbolMatches(t.symbol, this.selectedSymbol))
             .map(t => ({
               time: t.time,
               position: t.type === 'BUY' ? 'belowBar' : 'aboveBar',
@@ -222,10 +235,10 @@ export default {
               text: `${t.type} ${t.volume}`
             }))
             .sort((a, b) => a.time - b.time)
-          
-          if (markers.length > 0) {
-            this.candleSeries.setMarkers(markers)
-          }
+
+          this.candleSeries.setMarkers(markers)
+        } else {
+          this.candleSeries.setMarkers([])
         }
       } catch (err) {
         // Silently fail for markers
@@ -235,7 +248,7 @@ export default {
     addMockTradeMarkers() {
       const mockTrades = generateMockTrades()
       const markers = mockTrades
-        .filter(t => t.symbol === this.selectedSymbol)
+        .filter(t => this.symbolMatches(t.symbol, this.selectedSymbol))
         .map(t => ({
           time: t.time,
           position: t.type === 'BUY' ? 'belowBar' : 'aboveBar',
@@ -245,9 +258,8 @@ export default {
         }))
         .sort((a, b) => a.time - b.time)
 
-      if (markers.length > 0) {
-        this.candleSeries.setMarkers(markers)
-      }
+      // Always set markers (empty array clears them)
+      this.candleSeries.setMarkers(markers)
     }
   }
 }
