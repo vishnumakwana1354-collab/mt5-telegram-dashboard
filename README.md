@@ -1,23 +1,34 @@
-# 📊 MT5 Trading Dashboard
+<div align="center">
 
-A **MetaTrader 5 Trading Dashboard** with a Telegram Bot and a real-time Web App.  
-Monitor your trades, view candlestick charts, and track P/L — all from your browser or directly inside Telegram.
+# 📊 MT5 Telegram Dashboard
+
+**A real-time MetaTrader 5 trading dashboard with Telegram Bot integration.**
+
+Monitor your trades, view interactive candlestick charts, and track your P/L — from your browser or directly inside Telegram as a Mini App.
+
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org)
+[![MetaTrader 5](https://img.shields.io/badge/MetaTrader-5-blue)](https://www.metatrader5.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![Preview](docs/preview.png)
+
+</div>
 
 ---
 
 ## ✨ Features
 
-- **📈 Live Candlestick Chart** — Interactive chart (TradingView Lightweight Charts) with symbol & timeframe selectors
-- **💰 Account Overview** — Balance, Equity, Free Margin, Floating P/L (net of swap & commission)
-- **📋 Positions Table** — Open positions with swap, commission, and net profit details
-- **📊 Realized P/L** — Filter by Today / Week / Month / Custom date range
-- **📜 Trade History** — Closed deals with full details
-- **🤖 Telegram Bot** — Quick access to balance & positions from Telegram
-- **📱 Telegram Mini App** — Open the full dashboard directly inside Telegram
-- **🌙 Dark Theme** — Professional trading terminal design
-- **🔄 Auto-Refresh** — Data updates every 5–10 seconds
+🔹 **Live Candlestick Chart** — Interactive TradingView chart with 7 symbols and 7 timeframes  
+🔹 **Account Overview** — Balance, Equity, Free Margin, Floating P/L (net of swap & commission)  
+🔹 **Open Positions** — Real-time table with swap, commission, net profit & totals row  
+🔹 **Realized P/L** — Filter profits by Today / Week / Month / Custom date range  
+🔹 **Trade History** — Browse closed deals with full details  
+🔹 **Telegram Bot** — Quick balance & positions check via inline buttons  
+🔹 **Telegram Mini App** — Full dashboard inside Telegram chat  
+🔹 **Auto-Refresh** — Chart and data update automatically every 5–10 seconds  
+🔹 **Dark Theme** — Professional trading terminal design  
+🔹 **Mock Data** — Works without MT5 for UI preview  
 
 ---
 
@@ -38,9 +49,9 @@ Monitor your trades, view candlestick charts, and track P/L — all from your br
 | Component | Tech | Port |
 |-----------|------|------|
 | MT5 Engine | `MetaTrader5` Python API | — |
-| Web API | Flask + Flask-CORS | `5000` |
-| Frontend | Vue 3 + Vite + Lightweight Charts | `3000` |
-| Bot | pyTelegramBotAPI | — |
+| Web API | Flask + Flask-CORS | `:5000` |
+| Frontend | Vue 3 + Vite + Lightweight Charts | `:3000` |
+| Telegram Bot | pyTelegramBotAPI | — |
 
 ---
 
@@ -48,134 +59,163 @@ Monitor your trades, view candlestick charts, and track P/L — all from your br
 
 ### Prerequisites
 
-- **Windows** (required for MetaTrader 5)
-- **MetaTrader 5** installed and logged in
-- **Python 3.10+** — [Download](https://www.python.org/downloads/)
-- **Node.js 18+** — [Download](https://nodejs.org/)
+| Requirement | Version | Link |
+|-------------|---------|------|
+| Windows | 10/11 | Required for MT5 |
+| MetaTrader 5 | Latest | [Download](https://www.metatrader5.com/en/download) |
+| Python | 3.10+ | [Download](https://www.python.org/downloads/) |
+| Node.js | 18+ | [Download](https://nodejs.org/) |
 
-### 1. Clone the repo
-
-```bash
-git clone https://github.com/YOUR_USERNAME/mt5-bot.git
-cd mt5-bot
-```
-
-### 2. Configure environment
+### Installation
 
 ```bash
+# 1. Clone the repo
+git clone https://github.com/YOUR_USERNAME/mt5-telegram-dashboard.git
+cd mt5-telegram-dashboard
+
+# 2. Create your config file
 copy .env.example .env
 ```
 
 Edit `.env` with your values:
 
 ```env
-TELEGRAM_TOKEN=your_telegram_bot_token
-WEBAPP_URL=https://your-ngrok-url.ngrok-free.dev
+TELEGRAM_TOKEN=your_telegram_bot_token_here
+WEBAPP_URL=https://your-domain.ngrok-free.dev
 ```
 
-> **How to get a Telegram Token:** Message [@BotFather](https://t.me/BotFather) on Telegram → `/newbot` → follow the steps.
+> 💡 **Get a Telegram Token:** Message [@BotFather](https://t.me/BotFather) → `/newbot` → follow the steps.
 
-### 3. One-Click Start (Windows)
+### Option A: One-Click Start (Windows)
 
-Double-click **`start_bot.bat`** — it will install all dependencies and start everything automatically.
+Simply double-click **`start_bot.bat`** — it handles everything automatically:
+- ✅ Checks Python & Node.js are installed
+- ✅ Creates `.env` if missing
+- ✅ Installs all dependencies
+- ✅ Starts API, Frontend, and Bot
 
-### 3b. Manual Start
+### Option B: Manual Start
 
-If you prefer to start manually, open **3 terminals**:
+Open **3 separate terminals:**
 
 ```bash
-# Terminal 1 — Install & start the API
+# Terminal 1 — Backend API
 pip install -r requirements.txt
 python api.py
-
-# Terminal 2 — Install & start the frontend
+```
+```bash
+# Terminal 2 — Frontend
 cd frontend
 npm install
 npm run dev
-
-# Terminal 3 — Start the Telegram bot
+```
+```bash
+# Terminal 3 — Telegram Bot
 python main.py
 ```
 
-### 4. Open the Dashboard
+### 🎉 Open the Dashboard
 
-🌐 **http://localhost:3000**
+**→ [http://localhost:3000](http://localhost:3000)**
 
----
-
-## 📱 Telegram Web App Setup
-
-To open the dashboard directly inside Telegram:
-
-1. **Expose your frontend with ngrok:**
-   ```bash
-   ngrok http 3000
-   ```
-   Copy the `https://` URL.
-
-2. **Add it to `.env`:**
-   ```env
-   WEBAPP_URL=https://your-url.ngrok-free.dev
-   ```
-
-3. **Set Menu Button in BotFather:**  
-   Open [@BotFather](https://t.me/BotFather) → `/mybots` → your bot → **Bot Settings** → **Menu Button** → paste the ngrok URL.
-
-4. **Restart** `npm run dev` and `python main.py`.
-
-5. Open the chat with your bot on Telegram — the **Menu Button** and **📱 Trading Dashboard** button will open the web app.
-
-> ⚠️ Telegram requires **HTTPS**. For production, deploy the frontend to a service like Vercel, Netlify, or a VPS with SSL.
+> The dashboard also works **without MT5 running** — it will show realistic mock data so you can preview the UI.
 
 ---
 
-## 📡 API Endpoints
+## 📱 Telegram Mini App Setup
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/balance` | Account balance & info |
-| `GET` | `/api/positions` | Open positions |
-| `GET` | `/api/history?days=30` | Closed trade history |
-| `GET` | `/api/candles?symbol=EURUSD&timeframe=H1&count=500` | Candlestick data |
+To use the dashboard as a Telegram Mini App (opens inside the Telegram chat):
+
+**1.** Expose your frontend over HTTPS using [ngrok](https://ngrok.com/):
+```bash
+ngrok http 3000
+```
+
+**2.** Copy the `https://` URL into your `.env`:
+```env
+WEBAPP_URL=https://abc123.ngrok-free.dev
+```
+
+**3.** Set the Menu Button via [@BotFather](https://t.me/BotFather):  
+`/mybots` → select your bot → **Bot Settings** → **Menu Button** → paste your URL
+
+**4.** Restart `npm run dev` and `python main.py`
+
+**5.** Open the bot chat on Telegram — tap the **Menu Button** or the **📱 Trading Dashboard** button.
+
+> ⚠️ Telegram requires **HTTPS**. For production, deploy to [Vercel](https://vercel.com), [Netlify](https://netlify.com), or a VPS with SSL.
+
+---
+
+## 📡 API Reference
+
+| Method | Endpoint | Description | Parameters |
+|--------|----------|-------------|------------|
+| `GET` | `/api/balance` | Account info | — |
+| `GET` | `/api/positions` | Open positions | — |
+| `GET` | `/api/history` | Closed trades | `days` (default: 30) |
+| `GET` | `/api/candles` | Candlestick data | `symbol`, `timeframe`, `count` |
+
+**Example:**
+```
+GET /api/candles?symbol=EURUSD&timeframe=H1&count=500
+```
 
 ---
 
 ## 📁 Project Structure
 
 ```
-mt5-bot/
-├── api.py              # Flask REST API
-├── mt5_engine.py        # MetaTrader 5 connection & data
-├── main.py              # Telegram bot
-├── start_bot.bat        # One-click launcher (Windows)
-├── requirements.txt     # Python dependencies
-├── .env.example         # Environment variables template
+mt5-telegram-dashboard/
 │
-├── frontend/            # Vue.js Web App
+├── api.py                # Flask REST API server
+├── mt5_engine.py         # MetaTrader 5 data layer
+├── main.py               # Telegram bot
+├── start_bot.bat         # One-click Windows launcher
+├── requirements.txt      # Python dependencies
+├── .env.example          # Environment template
+├── LICENSE               # MIT License
+│
+├── frontend/             # Vue.js Web Application
 │   ├── index.html
 │   ├── package.json
-│   ├── vite.config.js
+│   ├── vite.config.js    # Auto-reads WEBAPP_URL from .env
 │   └── src/
 │       ├── main.js
-│       ├── App.vue           # Root layout & dark theme
+│       ├── App.vue                # Layout + dark theme
+│       ├── assets/
+│       │   └── logo.jpg           # Custom logo
 │       └── components/
-│           ├── TradingChart.vue  # Candlestick chart
-│           └── Dashboard.vue     # Stats, P/L filter, tables
+│           ├── TradingChart.vue   # Candlestick chart
+│           └── Dashboard.vue      # Stats, P/L filter, tables
 │
-└── tests/
-    └── test_mt5.py      # MT5 connection test
+├── tests/
+│   └── test_mt5.py       # MT5 connection test
+│
+└── docs/
+    └── preview.png        # README screenshot
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Built With
 
-- **Backend:** Python, Flask, MetaTrader5, pyTelegramBotAPI
-- **Frontend:** Vue 3, Vite, Lightweight Charts (TradingView), Axios
-- **Design:** Dark theme, glassmorphism, Inter + JetBrains Mono fonts
+- **[MetaTrader5](https://pypi.org/project/MetaTrader5/)** — Trading platform API
+- **[Flask](https://flask.palletsprojects.com/)** — Lightweight Python web framework
+- **[pyTelegramBotAPI](https://github.com/eternnoir/pyTelegramBotAPI)** — Telegram Bot API wrapper
+- **[Vue 3](https://vuejs.org/)** — Frontend framework
+- **[Vite](https://vitejs.dev/)** — Build tool
+- **[Lightweight Charts](https://github.com/nicolomaioli/lightweight-charts-python)** — TradingView charting library
+- **[Axios](https://axios-http.com/)** — HTTP client
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Feel free to open issues or submit pull requests.
 
 ---
 
 ## 📝 License
 
-This project is open source and available under the [MIT License](LICENSE).
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
