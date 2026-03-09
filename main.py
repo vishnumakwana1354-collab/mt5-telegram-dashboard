@@ -10,6 +10,7 @@ import mt5_engine
 # Load environment variables
 load_dotenv()
 TOKEN = os.getenv('TELEGRAM_TOKEN')
+WEBAPP_URL = os.getenv('WEBAPP_URL', '')  # e.g. https://your-domain.com
 
 # Initialize the bot
 bot = telebot.TeleBot(TOKEN)
@@ -22,6 +23,15 @@ def create_keyboard():
     
     markup.add(btn_balance)
     markup.add(btn_positions)
+    
+    # Add WebApp button if URL is configured
+    if WEBAPP_URL:
+        btn_webapp = types.InlineKeyboardButton(
+            "📱 Trading Dashboard",
+            web_app=types.WebAppInfo(url=WEBAPP_URL)
+        )
+        markup.add(btn_webapp)
+    
     return markup
 
 @bot.message_handler(commands=['start', 'menu'])
